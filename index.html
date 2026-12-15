@@ -1,0 +1,2385 @@
+А
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Креветка Учится — Карта мест для учёбы в городе</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&family=Space+Grotesk:wght@700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* =========================================================
+       Внутрянка проекта: палитра и др
+       ========================================================= */
+    @font-face {
+      font-family: 'MyFont';
+      src: url('fonts/my-font.otf') format('opentype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+      font-family: 'MyFont2';
+      src: url('fonts/SmallFont.ttf') format('opentype');
+      font-weight: 400;
+      font-style: normal;
+      font-display: swap;
+    }
+
+    .leaflet-control-attribution {
+      font-size: 10px !important;
+      background: rgba(255, 250, 247, 0.85) !important;
+      padding: 2px 5px !important;
+    }
+
+    :root {
+      --bg-main: #FFFBF7;
+      --bg-alt: #F4EFEA;
+      --surface: #FFFFFF;
+      --shrimp-coral: #FF6B4A;
+      --shrimp-dark: #D94E30;
+      --shrimp-soft: #FFE8E1;
+      --ink-primary: #1F242D;
+      --ink-secondary: #555E6D;
+      --accent-teal: #2A9D8F;
+      --border-color: #E6DFD7;
+      --radius-lg: 20px;
+      --radius-md: 14px;
+      --radius-sm: 8px;
+      --shadow-sm: 0 4px 12px rgba(31, 36, 45, 0.05);
+      --shadow-md: 0 10px 28px rgba(31, 36, 45, 0.09);
+    }
+
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: 'MyFont', sans-serif;
+      margin: 0;
+      font-family: 'MyFont2', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-main);
+      color: var(--ink-primary);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+
+    h1,
+    h2,
+    h3 {
+      font-family: 'MyFont', sans-serif;
+      line-height: 1.2;
+      margin-top: 0;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1140px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    /* =========================================================
+       Шапка + Навигация
+       ========================================================= */
+    .site-header {
+      background: rgba(255, 251, 247, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border-color);
+      position: sticky;
+      top: 0;
+      z-index: 1000;
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      min-height: 72px;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--ink-primary);
+      font-weight: 800;
+      font-size: 1.2rem;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      padding: 6px 4px;
+    }
+
+    .brand-logo {
+      width: 70px;
+      height: 70px;
+      flex-shrink: 0;
+      transition: transform 0.3s ease;
+    }
+
+    .brand:hover .brand-logo {
+      transform: rotate(-10deg) scale(1.08);
+    }
+
+    .main-nav {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .nav-btn {
+      text-decoration: none;
+      color: var(--ink-primary);
+      font-family: 'MyFont', inherit;
+      font-weight: 700;
+      font-size: 0.95rem;
+      padding: 8px 14px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      cursor: pointer;
+      transition: background 0.2s, color 0.2s, transform 0.15s;
+    }
+
+    .nav-btn:hover {
+      background: var(--bg-alt);
+      color: var(--shrimp-dark);
+    }
+
+    .nav-btn.active {
+      background: var(--shrimp-soft);
+      color: var(--shrimp-dark);
+    }
+
+    .nav-btn.nav-cta {
+      background: var(--shrimp-coral);
+      color: #FFFFFF;
+    }
+
+    .nav-btn.nav-cta:hover,
+    .nav-btn.nav-cta.active {
+      background: var(--shrimp-dark);
+      color: #FFFFFF;
+    }
+
+    /* =========================================================
+       Кнопки
+       ========================================================= */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      font-family: 'MyFont', inherit;
+      font-weight: 700;
+      text-decoration: none;
+      border-radius: 999px;
+      padding: 12px 24px;
+      cursor: pointer;
+      border: 2px solid transparent;
+      transition: transform 0.18s ease, background 0.2s, box-shadow 0.2s;
+    }
+
+    .btn:active {
+      transform: scale(0.98);
+    }
+
+    .btn-primary {
+      background: var(--shrimp-coral);
+      color: #FFFFFF;
+      box-shadow: 0 6px 18px rgba(255, 107, 74, 0.28);
+    }
+
+    .btn-primary:hover {
+      background: var(--shrimp-dark);
+      transform: translateY(-2px);
+    }
+
+    .btn-outline {
+      background: transparent;
+      border-color: var(--ink-primary);
+      color: var(--ink-primary);
+    }
+
+    .btn-outline:hover {
+      background: var(--ink-primary);
+      color: #FFFFFF;
+    }
+
+    .btn-lg {
+      padding: 15px 28px;
+      font-size: 1.03rem;
+    }
+
+    .badge {
+      display: inline-block;
+      background: var(--shrimp-soft);
+      color: var(--shrimp-dark);
+      font-weight: 800;
+      font-size: 0.85rem;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 14px;
+    }
+
+    /* =========================================================
+       Ксс-сная хтонь
+       ========================================================= */
+    .hero {
+      padding: 56px 0 68px;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      align-items: center;
+      gap: 44px;
+    }
+
+    .hero h1 {
+      font-size: clamp(2rem, 4vw, 3rem);
+      margin-bottom: 18px;
+    }
+
+    .hero-lead {
+      font-size: 1.1rem;
+      color: var(--ink-secondary);
+      margin-bottom: 28px;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+    }
+
+    .mascot-card {
+      background: var(--surface);
+      border: 2px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 26px;
+      text-align: center;
+      box-shadow: var(--shadow-md);
+      cursor: pointer;
+      transition: transform 0.25s ease, border-color 0.25s ease;
+    }
+
+    .mascot-card:hover {
+      transform: translateY(-4px) rotate(1deg);
+      border-color: var(--shrimp-coral);
+    }
+
+    .hero-illustration {
+      width: 100%;
+      max-width: 290px;
+      height: auto;
+      margin: 0 auto;
+      display: block;
+      animation: floatShrimp 3.8s ease-in-out infinite;
+    }
+
+    @keyframes floatShrimp {
+
+      0%,
+      100% {
+        transform: translateY(0px);
+      }
+
+      50% {
+        transform: translateY(-8px);
+      }
+    }
+
+    .shrimp-speech {
+      margin-top: 14px;
+      background: var(--shrimp-soft);
+      color: var(--ink-primary);
+      font-weight: 700;
+      font-size: 0.95rem;
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+    }
+
+    .mascot-hint {
+      display: block;
+      margin-top: 8px;
+      font-size: 0.78rem;
+      color: var(--ink-secondary);
+    }
+
+    /* =========================================================
+       Карточки главной
+       ========================================================= */
+    .section {
+      padding: 68px 0;
+    }
+
+    .section-alt {
+      background: var(--bg-alt);
+    }
+
+    .section-title {
+      font-size: clamp(1.65rem, 3vw, 2.2rem);
+      margin-bottom: 10px;
+    }
+
+    .section-subtitle {
+      color: var(--ink-secondary);
+      max-width: 700px;
+      margin-top: 0;
+      margin-bottom: 34px;
+      font-size: 1.03rem;
+    }
+
+    .cards-grid {
+      display: grid;
+      gap: 22px;
+    }
+
+    .three-cols {
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .four-cols {
+      grid-template-columns: repeat(4, 1fr);
+    }
+
+    .info-card,
+    .type-card,
+    .team-card,
+    .criterion-card {
+      background: var(--surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-icon {
+      font-size: 1.9rem;
+      margin-bottom: 10px;
+    }
+
+    .type-tag {
+      display: inline-block;
+      font-size: 0.76rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--accent-teal);
+      background: rgba(42, 157, 143, 0.12);
+      padding: 4px 10px;
+      border-radius: 6px;
+      margin-bottom: 10px;
+    }
+
+    .map-preview-box {
+      background: var(--surface);
+      border: 2px solid var(--shrimp-coral);
+      border-radius: var(--radius-lg);
+      padding: 34px;
+      display: grid;
+      grid-template-columns: 1.3fr 0.7fr;
+      gap: 28px;
+      align-items: center;
+    }
+
+    .feature-list {
+      padding-left: 20px;
+      margin-bottom: 22px;
+    }
+
+    .feature-list li {
+      margin-bottom: 10px;
+    }
+
+    .fake-pin-demo {
+      background: var(--bg-main);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 18px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: var(--shadow-md);
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .fake-pin-demo:hover {
+      transform: translateY(-2px);
+      border-color: var(--shrimp-coral);
+    }
+
+    .fake-pin-demo strong {
+      display: block;
+      font-size: 0.98rem;
+    }
+
+    .fake-pin-demo span {
+      color: var(--shrimp-dark);
+      font-weight: 800;
+      font-size: 0.88rem;
+    }
+
+    .criteria-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      align-items: start;
+    }
+
+    .criterion-card {
+      min-width: 0;
+      border-left: 4px solid var(--shrimp-coral);
+      padding: 0;
+      overflow: hidden;
+    }
+
+    .criterion-toggle {
+      width: 100%;
+      min-height: 144px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      padding: 18px 20px;
+      background: transparent;
+      border: none;
+      color: var(--ink-primary);
+      font-family: 'MyFont', 'Space Grotesk', 'Nunito', sans-serif;
+      font-size: 1.04rem;
+      font-weight: 700;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color 0.2s ease, color 0.2s ease;
+    }
+
+    .criterion-toggle>span:first-child {
+      flex: 1;
+      min-width: 0;
+      display: -webkit-box;
+      -webkit-box-orient: vertical;
+      -webkit-line-clamp: 3;
+      overflow: hidden;
+      line-height: 1.35;
+    }
+
+    .criterion-toggle:hover {
+      background: var(--bg-main);
+      color: var(--shrimp-dark);
+    }
+
+    .criterion-toggle:focus-visible {
+      outline: 2px solid var(--shrimp-coral);
+      outline-offset: -2px;
+    }
+
+    .criterion-arrow {
+      flex-shrink: 0;
+      width: 22px;
+      height: 22px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--shrimp-dark);
+      transition: transform 0.28s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .criterion-toggle[aria-expanded="true"] .criterion-arrow {
+      transform: rotate(180deg);
+    }
+
+    .criterion-panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    .criterion-panel.is-open {
+      grid-template-rows: 1fr;
+    }
+
+    .criterion-panel-inner {
+      overflow: hidden;
+    }
+
+    .criterion-panel p {
+      margin: 0;
+      padding: 0 20px 18px;
+      color: var(--ink-secondary);
+      font-size: 0.95rem;
+      border-top: 1px solid var(--border-color);
+      padding-top: 14px;
+    }
+
+    .team-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 22px;
+      margin-bottom: 28px;
+    }
+
+    .avatar {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: rgba(42, 157, 143, 0.12);
+      color: #FFFFFF;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    .team-card .role {
+      color: var(--shrimp-dark);
+      font-weight: 700;
+      font-size: 0.9rem;
+      margin-top: -4px;
+    }
+
+    .contact-bar {
+      background: var(--surface);
+      border-radius: var(--radius-md);
+      padding: 20px 24px;
+      border: 1px solid var(--border-color);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .contact-bar p {
+      margin: 0;
+    }
+
+    .contact-bar a {
+      color: var(--shrimp-dark);
+      font-weight: 700;
+    }
+
+    /* =========================================================
+       Опять интерактивная карта
+       ========================================================= */
+    .map-workspace {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      min-height: calc(100vh - 144px);
+    }
+
+    .map-sidebar {
+      background: var(--surface);
+      border-right: 1px solid var(--border-color);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar-header {
+      padding: 20px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .sidebar-header h1 {
+      font-size: 1.35rem;
+      margin-bottom: 6px;
+    }
+
+    .sidebar-header p {
+      margin: 0;
+      font-size: 0.9rem;
+      color: var(--ink-secondary);
+    }
+
+    .locations-list {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .location-item {
+      background: var(--bg-main);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      cursor: pointer;
+      transition: border-color 0.2s, transform 0.15s, box-shadow 0.2s;
+    }
+
+    .location-item:hover {
+      border-color: var(--shrimp-coral);
+      transform: translateX(3px);
+      box-shadow: var(--shadow-sm);
+    }
+
+    .location-item-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 4px;
+    }
+
+    .location-item h3 {
+      font-size: 1rem;
+      margin: 0;
+    }
+
+    .rating-pill {
+      background: var(--shrimp-soft);
+      color: var(--shrimp-dark);
+      font-weight: 800;
+      font-size: 0.82rem;
+      padding: 2px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .location-item p {
+      margin: 0 0 10px;
+      font-size: 0.86rem;
+      color: var(--ink-secondary);
+    }
+
+    .location-item-link {
+      font-size: 0.85rem;
+      font-weight: 800;
+      color: var(--shrimp-dark);
+      text-decoration: underline;
+      background: transparent;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    .map-container-wrap {
+      position: relative;
+      width: 100%;
+      min-height: 480px;
+      height: 100%;
+    }
+
+    #study-map {
+      width: 100%;
+      height: 100%;
+      min-height: 480px;
+      z-index: 1;
+    }
+
+    /* Кастомный маркер креветки */
+    .shrimp-marker-icon {
+      background: transparent;
+      border: none;
+    }
+
+    /* Попап Leaflet */
+    .leaflet-popup-content-wrapper {
+      border-radius: var(--radius-md) !important;
+      font-family: 'MyFont', sans-serif !important;
+      box-shadow: var(--shadow-md) !important;
+    }
+
+    .map-popup {
+      min-width: 220px;
+      padding: 4px 2px;
+    }
+
+    .map-popup h3 {
+      font-size: 1.05rem;
+      margin: 0 0 6px;
+      color: var(--ink-primary);
+    }
+
+    .map-popup-address {
+      font-size: 0.88rem;
+      color: var(--ink-secondary);
+      margin: 0 0 8px;
+    }
+
+    .map-popup-rating {
+      font-weight: 800;
+      color: var(--shrimp-dark);
+      margin-bottom: 12px;
+      font-size: 0.92rem;
+    }
+
+    .map-popup .btn-popup {
+      display: block;
+      width: 100%;
+      text-align: center;
+      background: var(--shrimp-coral);
+      color: #FFFFFF;
+      border: none;
+      font-family: 'MyFont2', inherit;
+      font-weight: 700;
+      padding: 9px 14px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .map-popup .btn-popup:hover {
+      background: var(--shrimp-dark);
+    }
+
+    /* =========================================================
+       Опять рецензии
+       ========================================================= */
+    .review-main {
+      padding: 36px 0 72px;
+    }
+
+    .back-nav {
+      margin-bottom: 24px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .review-hero {
+      background: var(--surface);
+      border: 1px solid var(--border-color);
+      border-radius: var(--radius-lg);
+      padding: 32px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 24px;
+      box-shadow: var(--shadow-sm);
+      margin-bottom: 40px;
+    }
+
+    .review-hero h1 {
+      font-size: clamp(1.65rem, 3vw, 2.35rem);
+      margin-bottom: 8px;
+    }
+
+    .loc-address {
+      margin: 0;
+      color: var(--ink-secondary);
+      font-size: 1.05rem;
+    }
+
+    .rating-badge-box {
+      background: var(--shrimp-soft);
+      border: 2px solid var(--shrimp-coral);
+      border-radius: var(--radius-md);
+      padding: 16px 24px;
+      text-align: center;
+      min-width: 175px;
+    }
+
+    .rating-label {
+      display: block;
+      font-size: 0.8rem;
+      font-weight: 800;
+      text-transform: uppercase;
+      color: var(--shrimp-dark);
+    }
+
+    .rating-score {
+      font-family: 'MyFont2', sans-serif;
+      font-size: 2.1rem;
+      font-weight: 700;
+      color: var(--ink-primary);
+    }
+
+    .rating-max {
+      font-size: 1rem;
+      color: var(--ink-secondary);
+    }
+
+    .review-section {
+      margin-bottom: 44px;
+    }
+
+    .reviews-stack {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 22px;
+    }
+
+    .participant-review-card {
+      background: var(--surface);
+      border: 1px solid var(--border-color);
+      border-top: 5px solid var(--shrimp-coral);
+      border-radius: var(--radius-md);
+      padding: 24px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .participant-review-card:nth-child(2) {
+      border-top-color: var(--accent-teal);
+    }
+
+    .participant-review-card:nth-child(3) {
+      border-top-color: #F4A261;
+    }
+
+    .review-author-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 14px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border-color);
+    }
+
+    .author-badge {
+      width: 50px;
+      height: 50px;
+      border-radius: 50%;
+      background: rgba(42, 157, 143, 0.12);
+      color: #FFFFFF;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+    }
+
+    .author-name {
+      font-weight: 800;
+      font-size: 1.03rem;
+      margin: 0;
+    }
+
+    .author-role {
+      font-size: 0.82rem;
+      color: var(--ink-secondary);
+      margin: 0;
+    }
+
+    .review-body {
+      margin: 0;
+      color: var(--ink-primary);
+      font-size: 0.97rem;
+    }
+
+    .criteria-box-section {
+      background: var(--bg-alt);
+      border-radius: var(--radius-lg);
+      padding: 32px;
+    }
+
+    .criteria-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+
+    .criteria-header h2 {
+      margin-bottom: 4px;
+    }
+
+    .criteria-header p {
+      margin: 0;
+      color: var(--ink-secondary);
+    }
+
+    .bottom-actions {
+      text-align: center;
+    }
+
+    /* =========================================================
+       Анимация креветки с картой
+       ========================================================= */
+    .reveal-on-scroll {
+      opacity: 0;
+      transform: translateY(18px);
+      transition: opacity 0.55s ease, transform 0.55s ease;
+    }
+
+    .reveal-on-scroll.is-visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .scroll-shrimp {
+      position: fixed;
+      right: -76px;
+      bottom: 24px;
+      width: 72px;
+      height: 72px;
+      z-index: 900;
+      transition: right 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+      pointer-events: none;
+    }
+
+    .scroll-shrimp.peek {
+      right: -8px;
+    }
+
+    /* =========================================================
+       бля я уже заебалась это делать
+       ========================================================= */
+    .site-footer {
+      border-top: 1px solid var(--border-color);
+      padding: 22px 0;
+      background: var(--surface);
+    }
+
+    .footer-inner {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 0.92rem;
+      color: var(--ink-secondary);
+    }
+
+    .footer-link {
+      color: var(--shrimp-dark);
+      font-weight: 700;
+      text-decoration: none;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      font-family: 'MyFont2', inherit;
+      font-size: inherit;
+    }
+
+    /* =========================================================
+       Адаптивность
+       ========================================================= */
+    @media (max-width: 1100px) {
+      .reviews-stack {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 960px) {
+
+      .criteria-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .criterion-toggle {
+        min-height: 132px;
+      }
+
+      .hero-grid,
+      .map-preview-box {
+        grid-template-columns: 1fr;
+      }
+
+      .three-cols {
+        grid-template-columns: 1fr;
+      }
+
+      .team-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .reviews-stack {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+
+      .four-cols {
+        grid-template-columns: repeat(2, 1fr);
+      }
+
+      .map-workspace {
+        grid-template-columns: 1fr;
+        min-height: auto;
+      }
+
+      .map-container-wrap {
+        order: -1;
+        height: 55vh;
+        min-height: 360px;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .criteria-grid {
+        grid-template-columns: 1fr;
+      }
+
+      .criterion-toggle {
+        min-height: 104px;
+      }
+
+      .four-cols,
+      .team-grid,
+      .reviews-stack {
+        grid-template-columns: 1fr;
+      }
+
+      .review-hero {
+        flex-direction: column;
+        align-items: flex-start;
+        padding: 22px;
+      }
+
+      .rating-badge-box {
+        width: 100%;
+      }
+    }
+
+    .fake-pin-demo .map-item {
+      width: 55px;
+      height: 55px;
+      object-fit: contain;
+      flex-shrink: 0;
+    }
+
+    .review-body ol {
+      list-style-type: decimal !important;
+      padding-left: 25px !important;
+      margin: 10px 0;
+    }
+
+    .review-body li {
+      display: list-item !important;
+      margin-bottom: 6px;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- Общая навигация по трём разделам проекта -->
+  <header class="site-header">
+    <div class="container header-inner">
+      <button type="button" class="brand" onclick="navigateTo('home')" aria-label="На главную страницу">
+        <!-- логотип -->
+        <img src="images/brand-logo.png" alt="Креветка" class="brand-logo">
+        <span>Креветка Учится</span>
+      </button>
+
+      <nav class="main-nav" aria-label="Основная навигация">
+        <button type="button" id="nav-home" class="nav-btn active" onclick="navigateTo('home')">Главная</button>
+        <button type="button" id="nav-map" class="nav-btn nav-cta" onclick="navigateTo('map')">Карта города</button>
+        <button type="button" id="nav-review" class="nav-btn"
+          onclick="navigateTo('review', currentLocationId)">Рецензии</button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- =========================================================
+       Р.1: Главная + о проекте
+       ========================================================= -->
+  <div id="view-home" class="app-view">
+    <main>
+      <section class="hero">
+        <div class="container hero-grid">
+          <div class="hero-content">
+            <span class="badge">Студенческий урбан-гид</span>
+            <h1>Найди идеальное место, чтобы поработать над проектом или сессией</h1>
+            <p class="hero-lead">
+              Мы знаем, каково это — часами сидеть за ноутбуком, сгорбившись, как креветка.
+              Команда «Креветка Учится» исследует городские пространства для самостоятельной учёбы,
+              проверяет розетки, Wi-Fi и акустику и собирает честные обзоры без рекламного шума.
+            </p>
+            <div class="hero-actions">
+              <button type="button" class="btn btn-primary btn-lg" onclick="navigateTo('map')">Открыть интерактивную
+                карту</button>
+              <a href="#criteria" class="btn btn-outline">Критерии оценки</a>
+            </div>
+          </div>
+
+          <div class="hero-visual">
+            <div class="mascot-card" id="interactive-shrimp" onclick="cycleMascotPhrase()" role="button" tabindex="0"
+              aria-label="Нажмите на креветку, чтобы услышать совет">
+              <!-- иллюстрация креветки -->
+              <img src="images/hero-illustration.png" alt="Креветка" class="hero-illustration">
+              <div class="shrimp-speech" id="shrimp-speech">«Спину выпрями! И погнали учиться!»</div>
+              <span class="mascot-hint">Нажми на креветку, чтобы сменить реплику</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section-alt">
+        <div class="container">
+          <h2 class="section-title">Цели и задачи проекта</h2>
+          <p class="section-subtitle">Помогаем студентам находить комфортные городские точки для сосредоточенной работы
+            без потери времени.</p>
+          <div class="cards-grid three-cols">
+            <article class="info-card reveal-on-scroll">
+              <div class="card-icon"><img src="images/goal1.png" alt="Креветка" class="brand-logo"></div>
+              <h3>Отбор проверенных пространств</h3>
+              <p>На карте появляются только те локации, которые наша команда протестировала лично с ноутбуком и
+                блокнотом.</p>
+            </article>
+            <article class="info-card reveal-on-scroll">
+              <div class="card-icon"><img src="images/goal2.png" alt="Креветка" class="brand-logo"></div>
+              <h3>Практическая инфраструктура</h3>
+              <p>Оцениваем доступность розеток, стабильность Wi-Fi, освещение и удобство посадки для долгих учебных
+                сессий.</p>
+            </article>
+            <article class="info-card reveal-on-scroll">
+              <div class="card-icon"><img src="images/goal3.png" alt="Креветка" class="brand-logo"></div>
+              <h3>Четыре независимых мнения</h3>
+              <p>Для каждого места публикуются четыре отдельные рецензии участников команды с разными учебными
+                привычками.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="section">
+        <div class="container">
+          <h2 class="section-title">Какие типы локаций мы исследуем</h2>
+          <p class="section-subtitle">Фокусируемся на местах, где действительно удобно читать, писать код, готовить
+            курсовые и работать в тишине или мягком фоновом гуле.</p>
+          <div class="cards-grid four-cols">
+            <div class="type-card reveal-on-scroll">
+              <span class="type-tag">Медиатеки</span>
+              <h3>Городские библиотеки</h3>
+              <p>Современные читальные залы с бесплатным доступом, спокойной атмосферой и рабочими столами.</p>
+            </div>
+            <div class="type-card reveal-on-scroll">
+              <span class="type-tag">Кофейни</span>
+              <h3>Учебные кофейни</h3>
+              <p>Уютные заведения с лояльным отношением к студентам, хорошим светом и розетками у столиков.</p>
+            </div>
+            <div class="type-card reveal-on-scroll">
+              <span class="type-tag">Коворкинги</span>
+              <h3>Открытые студенческие залы</h3>
+              <p>Пространства в культурных центрах и кампусах, созданные для самостоятельной проектной работы.</p>
+            </div>
+            <div class="type-card reveal-on-scroll">
+              <span class="type-tag">Аудитории</span>
+              <h3>Тихие зоны кампусов</h3>
+              <p>Светлые уголки и учебные гостиные с минимальным отвлечением на суету.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section section-alt">
+        <div class="container map-preview-box reveal-on-scroll">
+          <div>
+            <h2>Интерактивная карта и её возможности</h2>
+            <ul class="feature-list">
+              <li><strong>Только отобранные точки:</strong> на карте показаны исключительно локации из базы проекта с
+                фирменными маркерами-креветками.</li>
+              <li><strong>Информативные попапы:</strong> при клике на маркер открывается карточка с названием, адресом,
+                рейтингом и кнопкой «Читать рецензию».</li>
+              <li><strong>Мгновенный переход к разбору:</strong> каждая рецензия открывается в удобном представлении с
+                отзывами трёх участников и критериями оценки.</li>
+            </ul>
+            <button type="button" class="btn btn-primary" onclick="navigateTo('map')">Перейти к карте города</button>
+          </div>
+
+          <div class="fake-pin-demo" onclick="navigateTo('review', 'mediateka-pantsir-i-konspekt')" role="button"
+            tabindex="0">
+            <img src="images/map-item.png" alt="Креветка" class="map-item">
+            <div>
+              <strong>Библиотека имени Ю.А. Адрианова</strong>
+              <span>Рейтинг: 8.72 / 10.0 · Открыть рецензию →</span>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="section" id="criteria">
+        <div class="container">
+          <h2 class="section-title">Критерии оценки локаций</h2>
+          <p class="section-subtitle">Единая шкала параметров, по которым команда оценивает каждое пространство.</p>
+          <div class="criteria-grid" id="home-criteria-list"></div>
+        </div>
+      </section>
+
+      <section class="section section-alt" id="team">
+        <div class="container">
+          <h2 class="section-title">Команда проекта</h2>
+          <div class="team-grid">
+            <div class="team-card reveal-on-scroll">
+              <div><img src="images/avatar.Sam.png" alt="Креветка" class="avatar"> </div>
+              <h3>Самира Татимова</h3>
+              <p class="role">Куратор маршрутов и текстов</p>
+              <p>Посещала коворкинги и оценивала их по сформированными командой критериям</p>
+            </div>
+            <div class="team-card reveal-on-scroll">
+              <div><img src="images/avatar.And.png" alt="Креветка" class="avatar"> </div>
+              <h3>Андрей Плотников</h3>
+              <p class="role">Рациональная голова проекта</p>
+              <p>Стоял у истоков формирования критериев</p>
+            </div>
+            <div class="team-card reveal-on-scroll">
+              <div><img src="images/avatar.Sof.png" alt="Креветка" class="avatar"> </div>
+              <h3>Софья Шкуркина</h3>
+              <p class="role">Инженер розеток и Wi-Fi</p>
+              <p>Занималась визуализацией продукта проекта</p>
+            </div>
+            <div class="team-card reveal-on-scroll">
+              <div>
+                <div class="avatar" role="img" aria-label="Фото четвёртого участника пока не добавлено">?</div>
+              </div>
+              <h3>Дарья Белухина</h3>
+              <p class="role">Для вайба команды</p>
+              <p>Создавла приятную атмосферу общения</p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- =========================================================
+       Р.2: Интерактивная карта НН
+       ========================================================= -->
+  <div id="view-map" class="app-view" hidden>
+    <main class="map-workspace">
+      <aside class="map-sidebar">
+        <div class="sidebar-header">
+          <h1>Карта учебных пространств</h1>
+          <p>Нажмите на маркер креветки на карте или выберите локацию из списка, чтобы открыть карточку и рецензию.</p>
+        </div>
+        <div class="locations-list" id="map-locations-list"></div>
+      </aside>
+
+      <section class="map-container-wrap" aria-label="Интерактивная карта города">
+        <div id="study-map"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- =========================================================
+       Р.3: Рецензии
+       ========================================================= -->
+  <div id="view-review" class="app-view" hidden>
+    <main class="review-main">
+      <div class="container">
+        <div class="back-nav">
+          <button type="button" class="btn btn-outline" onclick="navigateTo('map')">← Вернуться к интерактивной
+            карте</button>
+          <button type="button" class="btn btn-outline" onclick="navigateTo('home')">На главную</button>
+        </div>
+
+        <article id="review-article">
+          <header class="review-hero">
+            <div>
+              <span class="badge" id="rev-category">Категория</span>
+              <h1 id="rev-name">Название локации</h1>
+              <p class="loc-address" id="rev-address">Адрес локации</p>
+            </div>
+            <div class="rating-badge-box">
+              <span class="rating-label">Общий рейтинг</span>
+              <div class="rating-score">
+                <span id="rev-rating">0.0</span>
+                <span class="rating-max">/ 10.0</span>
+              </div>
+            </div>
+          </header>
+
+          <section class="review-section">
+            <h2>Рецензии участников проекта</h2>
+            <p class="section-subtitle">Четыре независимых отзыва о работе и учёбе в этом пространстве.</p>
+            <div class="reviews-stack" id="rev-cards-container"></div>
+          </section>
+
+          <section class="review-section criteria-box-section">
+            <div class="criteria-header">
+              <img src="images/scroll-shrimp.png" alt="Креветка" class="brand-logo">
+              <div>
+                <h2>Критерии оценки</h2>
+                <p>По каким параметрам мы оцениваем учебные места в проекте «Креветка Учится»</p>
+              </div>
+            </div>
+            <div class="criteria-grid" id="rev-criteria-container"></div>
+          </section>
+
+          <div class="bottom-actions">
+            <button type="button" class="btn btn-primary btn-lg" onclick="navigateTo('map')">← Вернуться к интерактивной
+              карте</button>
+          </div>
+        </article>
+      </div>
+    </main>
+  </div>
+
+  <!-- Выглядывающая сбоку креветка при прокрутке -->
+  <div class="scroll-shrimp" id="scroll-shrimp" aria-hidden="true">
+    <img src="images/scroll-shrimp.png" alt="Креветка" class="brand-logo">
+  </div>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <p>© 2026 «Креветка Учится» — городской гид по местам для самостоятельной учёбы.</p>
+      <button type="button" class="footer-link" onclick="navigateTo('map')">Открыть карту →</button>
+    </div>
+  </footer>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+  <script>
+    /* =========================================================
+       Встроенные данные
+       Критерии + локации
+       ========================================================= */
+    const PROJECT_DATA = {
+      mapCenter: [56.326797, 44.006516],
+      mapZoom: 12,
+      criteria: [
+        {
+          id: "location",
+          title: "1. Расстояние от кампуса и время в пути",
+          description: "Насколько быстро студент сможет добраться до рабочего пространства от кампусов ВШЭ"
+        },
+        {
+          id: "price_time",
+          title: "2. Стоимость и часы работы",
+          description: "Требуется ли плата для пользования рабочим пространством, и если да, насколько цена доступна. Со скольки и до скольки работает то или иное рабочее пространство "
+        },
+        {
+          id: "noise",
+          title: "3. Уровень шума и возможность сосредоточиться",
+          description: "Комфортный уровень звукового фона в течение дня."
+        },
+        {
+          id: "wifi_power",
+          title: "4. Наличие Wi-Fi и розеток",
+          description: "Наличие свободных розеток рядом со столом и стабильный Wi-Fi для звонков и чтения материалов."
+        },
+        {
+          id: "ergonomics",
+          title: "5. Удобство столов и посадочных мест",
+          description: "Удобство стульев и высота столов для длительной работы с ноутбуком без лишнего напряжения спины."
+        },
+        {
+          id: "light",
+          title: "6. Освещение и плотность размещения",
+          description: "Достаточное освещение рабочего места в течение дня и насколько рабочее пространство просторно для комфортного размещеня"
+        },
+        {
+          id: "service",
+          title: "7. Удобства",
+          description: "Наличие туалета, гардероба, мест для еды и напитков"
+        },
+        {
+          id: "study_friendly",
+          title: "8. Субъективно воспринимаемая атмосфера",
+          description: "Общий вид места"
+        },
+        {
+          id: "stuff",
+          title: "9. Персонал",
+          description: "Спокойное отношение к студентам, проводящим за книгами или ноутбуком несколько часов подряд."
+        },
+      ],
+      locations: [
+        {
+          id: "mediateka-pantsir-i-konspekt",
+          name: "Библиотека имени Ю.А. Адрианова",
+          category: "Городская медиатека",
+          address: "ул. Дьяконова, д. 25",
+          coords: [56.264437, 43.885603],
+          rating: 8.72,
+          reviews: [
+            {
+              author: "Софья",
+              role: "Инженер розеток и Wi-Fi",
+              text: `
+          <ol>
+            <li>1/10 (недалеко от кампуса, около 9–10 минут пешком)</li>
+            <li>8/10 (бесплатно, но библиотека работает до 18:00 по будням и до 17:00 в воскресенье)</li>
+            <li>9/10 (в целом тихо, хотя в отдельные дни бывает шумно)</li>
+            <li>9/10 (есть бесплатный Wi-Fi и розетки, н не очень удобно)</li>
+            <li>9/10 (столы и посадочные места удобные, однако до розеток иногда приходится тянуться)</li>
+            <li>9/10 (хорошее освещение, достаточно свободного пространства, но столы соединены между собой)</li>
+            <li>8/10 (есть шкафчики для верхней одежды и чистые туалеты; не совсем понятно, можно ли приносить еду и напитки)</li>
+            <li>10/10 (эстетичное и спокойное пространство)</li>
+            <li>7/10 (часть персонала очень доброжелательна и готова помочь, но отношение сотрудников не всегда одинаково приветливое)</li>
+          </ol>
+        `
+            },
+            {
+              author: "Самира",
+              role: "Куратор маршрутов и текстов",
+              text: `
+          <ol>
+            <li>8/10 (недалеко от кампуса, но всё равно было лень идти)</li>
+            <li>10/10 (посещение бесплатное)</li>
+            <li>9/10 (когда я пришла, было тихо, хотя Андрей рассказывал, что в другой раз было шумно)</li>
+            <li>9/10 (есть бесплатный Wi-Fi и розетки, но они расположены не очень удобно)</li>
+            <li>9/10 (в целом всё нормально, но до розеток далековато)</li>
+            <li>9/10 (освещение и пространство комфортные, жаль только, что столы соединены между собой)</li>
+            <li>8/10 (есть шкафчики для верхней одежды и чистые туалеты, но свет приходится самостоятельно включать и выключать; насчёт еды и напитков информации нет)</li>
+            <li>8/10 (эстетично и спокойно, но ощущается какое-то напряжение)</li>
+            <li>6/10 (в одном зале очень доброжелательная сотрудница, которая всё подсказала; в другом — менее приветливая, сделала замечание из-за света в туалете)</li>
+          </ol>
+        `
+            },
+            {
+              author: "Андрей",
+              role: "Рациональная голова проекта",
+              text: `
+          <ol>
+            <li>10/10 (около 9 минут пешком)</li>
+            <li>7/10 (бесплатно, работает с 10:00 до 18:00)</li>
+            <li>9/10</li>
+            <li>10/10</li>
+            <li>10/10</li>
+            <li>10/10 (много свободного места, светло)</li>
+            <li>9/10 (нет только специально оборудованных мест для еды и напитков, но для библиотеки это ожидаемо)</li>
+            <li>10/10</li>
+            <li>7/10</li>
+          </ol>
+        `
+            },
+            {
+              author: "Дарья",
+              role: "Для вайба команды",
+              text: `
+          <ol>
+            <li>10/10 (около 10 минут пешком)</li>
+            <li>7/10 (бесплатно; по будням работает с 10:00 до 18:00, в воскресенье — с 10:00 до 17:00)</li>
+            <li>9/10</li>
+            <li>8/10 (Wi-Fi есть, розетки расположены неудобно)</li>
+            <li>9/10</li>
+            <li>9/10</li>
+            <li>8/10</li>
+            <li>10/10</li>
+            <li>9/10</li>
+          </ol>
+        `
+            }
+          ]
+        },
+        {
+          id: "mediateka-pantsir-i-konspekt",
+          name: "Библиотека имени М. Ю. Лермонтова",
+          category: "Городская медиатека",
+          address: "проспект Бусыгина, д. 45А",
+          coords: [56.2679592, 43.8901962],
+          rating: 7.25,
+          reviews: [
+            {
+              author: "Я",
+              role: "Участница команды",
+              text: `
+          <ol>
+            <li>10/10 (около 5 минут пешком)</li>
+            <li>6/10 (посещение бесплатное, но библиотека работает до 18:00; в воскресенье — до 17:00, суббота — выходной)</li>
+            <li>9/10 (в библиотеке в целом тихо, можно спокойно сосредоточиться)</li>
+            <li>0/10 (нет Wi-Fi и розеток)</li>
+            <li>8/10 (столы и посадочные места подходят для занятий, хотя столы расположены довольно близко друг к другу)</li>
+            <li>10/10 (хорошее освещение и достаточно свободного пространства)</li>
+            <li>6/10 (есть гардероб и туалет, но нет специально оборудованных мест для еды и напитков)</li>
+            <li>7/10 (спокойная библиотечная атмосфера, но интерьер и обстановка могут показаться немного устаревшими)</li>
+            <li>10/10 (сотрудники вежливые и доброжелательные)</li>
+          </ol>
+        `
+            },
+            {
+              author: "Андрей",
+              role: "Рациональная голова проекта",
+              text: `
+          <ol>
+            <li>10/10 (около 5 минут пешком)</li>
+            <li>7/10 (посещение бесплатное, библиотека работает до 18:00)</li>
+            <li>10/10</li>
+            <li>0/10 (нет Wi-Fi и розеток)</li>
+            <li>7/10</li>
+            <li>10/10</li>
+            <li>7/10 (есть гардероб и туалет, но нет мест для еды и напитков)</li>
+            <li>5/10</li>
+            <li>10/10</li>
+          </ol>
+        `
+            },
+            {
+              author: "Самира",
+              role: "Куратор маршрутов и текстов",
+              text: `
+          <ol>
+            <li>10/10</li>
+            <li>5/10 (посещение бесплатное, но библиотека работает только до 18:00)</li>
+            <li>10/10 (тихо, людей почти нет)</li>
+            <li>0/10 (нет Wi-Fi и розеток рядом со столами)</li>
+            <li>8/10 (столы стоят слишком близко друг к другу)</li>
+            <li>10/10 (нормальное освещение и достаточно свободного пространства)</li>
+            <li>4/10 (гардероб есть, наличие туалета не удалось проверить)</li>
+            <li>5/10 (обстановка немного устаревшая, ощущается советская атмосфера)</li>
+            <li>10/10 (персонал вежливый и доброжелательный)</li>
+          </ol>
+        `
+            },
+            {
+              author: "Дарья",
+              role: "Для вайба команды",
+              text: `
+          <ol>
+            <li>10/10</li>
+            <li>6/10 (посещение бесплатное; по будням работает с 10:00 до 18:00, в воскресенье — с 10:00 до 17:00, суббота — выходной)</li>
+            <li>7/10</li>
+            <li>0/10 (нет Wi-Fi и розеток)</li>
+            <li>8/10</li>
+            <li>10/10</li>
+            <li>7/10 (есть гардероб и туалет, но нет мест для еды и напитков)</li>
+            <li>10/10</li>
+            <li>9/10</li>
+          </ol>
+        `
+            }
+          ]
+        },
+        {
+          id: "zal-ugol-fokusa",
+          name: "Бургеркинг",
+          category: "Учебные кофейни",
+          address: "Дьяконова 11А",
+          coords: [56.261668, 43.877042],
+          rating: 4.8,
+          reviews: [
+            {
+              author: "Я",
+              role: "Участница команды",
+              text: `
+          <ol>
+            <li>7/10 (около 15 минут пешком от кампуса)</li>
+            <li>7/10 (работает с 07:55 до 00:00, но для работы за столом, скорее всего, придётся что-нибудь заказать)</li>
+            <li>3/10 (обычно шумно и многолюдно, поэтому сосредоточиться бывает сложно)</li>
+            <li>5/10 (розеток много, они есть практически у каждого стола, но бесплатного Wi-Fi нет)</li>
+            <li>3/10 (столы расположены близко друг к другу, в часы пик трудно найти свободное место; иногда столы бывают грязными)</li>
+            <li>6/10 (освещение нормальное, но само пространство довольно тесное)</li>
+            <li>8/10 (есть туалет и места для еды и напитков, но нет гардероба)</li>
+            <li>3/10 (из-за большого количества людей и шума атмосфера не располагает к учёбе)</li>
+            <li>10/10 (персонал вежливый и доброжелательный)</li>
+          </ol>
+        `
+            },
+            {
+              author: "Андрей",
+              role: "Рациональная голова проекта",
+              text: `
+          <ol>
+            <li>8/10 (около 15 минут пешком)</li>
+            <li>7/10 (работает с 07:55 до 00:00; посещение условно бесплатное, вероятно, придётся что-нибудь купить)</li>
+            <li>3/10</li>
+            <li>5/10 (розетки есть, бесплатного интернета нет)</li>
+            <li>5/10</li>
+            <li>6/10 (довольно тесно)</li>
+            <li>8/10 (есть туалет и места для еды и напитков, гардероба нет)</li>
+            <li>3/10</li>
+            <li>10/10</li>
+          </ol>
+        `
+            },
+            {
+              author: "Самира",
+              role: "Куратор маршрутов и текстов",
+              text: `
+          <ol>
+            <li>7/10 (далековато от кампуса)</li>
+            <li>5/10 (работает допоздна, но еда дорогая; чтобы заниматься за столом, придётся что-нибудь заказать)</li>
+            <li>1/10 (очень шумно и многолюдно)</li>
+            <li>5/10 (много розеток, они есть у каждого стола; бесплатного Wi-Fi, кажется, нет)</li>
+            <li>2/10 (столы стоят слишком близко друг к другу, в час пик свободных мест практически нет)</li>
+            <li>5/10 (освещение нормальное, но пространство маленькое)</li>
+            <li>7/10 (есть туалет и места для еды и напитков, гардероба нет)</li>
+            <li>3/10 (неэстетично, много людей, некомфортно)</li>
+            <li>10/10 (персонал вежливый и добрый)</li>
+          </ol>
+        `
+            },
+            {
+              author: "Дарья",
+              role: "Для вайба команды",
+              text: `
+          <ol>
+            <li>7/10 (около 15 минут пешком)</li>
+            <li>10/10 (работает с 07:55 до 00:00; стоимость зависит от заказа)</li>
+            <li>5/10</li>
+            <li>5/10 (розеток много, Wi-Fi нет)</li>
+            <li>3/10 (столы расположены близко друг к другу, вечером трудно найти место, столы часто грязные)</li>
+            <li>8/10</li>
+            <li>9/10 (можно заказать еду и напитки, есть туалет, гардероба нет)</li>
+            <li>3/10</li>
+            <li>10/10</li>
+          </ol>
+        `
+            }
+          ]
+        },
+        {
+          id: "mediateka-pantsir-i-konspekt",
+          name: "ГАРАЖ — коворкинг",
+          category: "Городская медиатека",
+          address: "Октябрьская ул., д. 35",
+          coords: [56.322106, 44.011032],
+          rating: 9.56,
+          reviews: [
+            {
+              author: "Софья",
+              role: "Инженер розеток и Wi-Fi",
+              text: `
+          <ol>
+            <li>10/10 (около 8 минут пешком)</li>
+            <li>10/10 (вход бесплатный; расписание стоит проверять в Telegram, но часы работы в целом удобны для студентов)</li>
+            <li>9/10 (иногда проходят открытые лекции и мероприятия, о которых заранее предупреждают в Telegram)</li>
+            <li>10/10 (удобно расположенные розетки, которые всегда доступны, и бесплатный Wi-Fi для гостей)</li>
+            <li>10/10</li>
+            <li>10/10 (яркий верхний свет, почти на каждом столе есть дополнительная лампа)</li>
+            <li>10/10 (чистые туалеты, гардероб, небольшая кухонная зона и мини-бар с кофе)</li>
+            <li>10/10 (пространство украшают к каждому сезону, атмосфера располагает к учёбе и работе)</li>
+            <li>10/10 (персонал приветливый и готов помочь)</li>
+          </ol>
+        `
+            },
+            {
+              author: "Андрей",
+              role: "Рациональная голова проекта",
+              text: `
+          <ol>
+            <li>10/10 (около 8 минут пешком)</li>
+            <li>8/10 (работает до 20:00, но по понедельникам не работает)</li>
+            <li>10/10</li>
+            <li>10/10</li>
+            <li>10/10</li>
+            <li>10/10 (немноголюдно и светло)</li>
+            <li>10/10 (есть всё необходимое, включая бесплатную воду)</li>
+            <li>10/10</li>
+            <li>10/10</li>
+          </ol>
+        `
+            },
+            {
+              author: "Дарья",
+              role: "Для вайба команды",
+              text: `
+          <ol>
+            <li>9/10 (около 10 минут от Покровской и 14 минут от Печерской)</li>
+            <li>8/10 (вход бесплатный; со вторника по пятницу работает с 10:00 до 20:00, в субботу — с 10:00 до 17:00; понедельник и воскресенье — выходные)</li>
+            <li>8/10 (во время массовых мероприятий бывает шумно, но о них обычно предупреждают заранее)</li>
+            <li>10/10</li>
+            <li>8/10</li>
+            <li>8/10</li>
+            <li>9/10 (есть гардероб, кофейня, места для отдыха и необходимая бытовая инфраструктура)</li>
+            <li>10/10</li>
+            <li>10/10</li>
+          </ol>
+        `
+            },
+            {
+              author: "Самира",
+              role: "Куратор маршрутов и текстов",
+              text: `
+          <ol>
+            <li>10/10 (центр Нижнего Новгорода, корпуса находятся в шаговой доступности)</li>
+            <li>9/10 (работает с 10:00 до 20:00, по субботам — до 17:00; понедельник и воскресенье — выходные)</li>
+            <li>8/10 (во время мероприятий бывает шумно)</li>
+            <li>10/10</li>
+            <li>10/10</li>
+            <li>10/10 (всё отлично)</li>
+            <li>10/10 (есть всё необходимое)</li>
+            <li>10/10 (модно, эстетично, продуктивная учебная атмосфера и приятный вайб)</li>
+            <li>10/10 (персонал вежливый)</li>
+          </ol>
+        `
+            }
+          ]
+        },
+        {
+          id: "mediateka-pantsir-i-konspekt",
+          name: "СКЛЕЙКА",
+          category: "Городская медиатека",
+          address: "Варварская ул., 32",
+          coords: [56.322100, 44.012239],
+          rating: 9.03,
+          reviews: [
+            {
+              author: "Софья",
+              role: "Инженер розеток и Wi-Fi",
+              text: `
+        <ol>
+          <li>10/10 (около 8 минут пешком)</li>
+          <li>4/10 (нет стабильного расписания, нужно звонить и уточнять, работает ли коворкинг; стоимость — около 100 рублей в час)</li>
+          <li>9/10 (по наблюдениям, обычно тихо; во время посещения коворкинг фактически не работал)</li>
+          <li>7/10 (Wi-Fi, предположительно, есть, но насчёт наличия розеток уверенности нет)</li>
+          <li>—/10 (не удалось оценить)</li>
+          <li>8/10 (приглушённое освещение; возможно, на столах есть дополнительные лампы, но проверить их работу не удалось)</li>
+          <li>9/10 (чисто и убрано, есть гардероб и туалет)</li>
+          <li>10/10 (очень уютная, ламповая атмосфера)</li>
+          <li>10/10 (персонал приветливый и готов помочь)</li>
+        </ol>
+      `
+            },
+            {
+              author: "Андрей",
+              role: "Рациональная голова проекта",
+              text: `
+        <ol>
+          <li>10/10 (около 8 минут пешком)</li>
+          <li>5/10 (нет стабильного расписания, нужно звонить по факту; стоимость — 100 рублей в час)</li>
+          <li>10/10</li>
+          <li>10/10</li>
+          <li>10/10</li>
+          <li>8/10 (немного тесновато и темновато, но в целом комфортно)</li>
+          <li>10/10</li>
+          <li>10/10 (очень понравилось, хотелось бы проводить здесь больше времени)</li>
+          <li>10/10</li>
+        </ol>
+      `
+            },
+            {
+              author: "Дарья",
+              role: "Для вайба команды",
+              text: `
+        <ol>
+          <li>9/10 (12 минут от Покровской, 10 минут от Печерской)</li>
+          <li>9/10 (по будням с 09:00 до 21:00, в выходные не работает)</li>
+          <li>10/10</li>
+          <li>10/10</li>
+          <li>10/10</li>
+          <li>8/10 (темновато, но есть локальное освещение)</li>
+          <li>10/10</li>
+          <li>9/10 (атмосфера на любителя)</li>
+          <li>9/10</li>
+        </ol>
+      `
+            },
+            {
+              author: "Самира",
+              role: "Куратор маршрутов и текстов",
+              text: `
+        <ol>
+          <li>10/10 (в шаговой доступности от Костина, в центре города)</li>
+          <li>5/10 (расписание непонятное, посещение платное)</li>
+          <li>10/10</li>
+          <li>10/10</li>
+          <li>10/10</li>
+          <li>8/10 (немного тусклое освещение)</li>
+          <li>10/10</li>
+          <li>8/10 (сочетание рабочей офисной эстетики и необычного интерьера: мебель из кирпича и старого дерева)</li>
+          <li>10/10</li>
+        </ol>
+      `
+            }
+          ]
+        },
+        {
+          id: "mediateka-pantsir-i-konspekt",
+          name: "ФУД-КОРТЫ В НЕБЕ",
+          category: "Городская медиатека",
+          address: "Большая Покровская ул., 82",
+          coords: [56.308975, 43.987292],
+          rating: 8.75,
+          reviews: [
+            {
+              author: "Софья",
+              role: "Инженер розеток и Wi-Fi",
+              text: `
+        <ol>
+          <li>10/10 (около 8–9 минут пешком, удобно добираться от Костина и Покровки)</li>
+          <li>10/10 (пространство доступно круглосуточно, вход свободный, но для комфортного пребывания можно заказать еду или напитки)</li>
+          <li>6/10 (в целом можно найти тихое место, но по выходным и вечерам бывает многолюдно и шумно)</li>
+          <li>8/10 (есть бесплатный Wi-Fi, но розеток немного)</li>
+          <li>8/10 (есть общая зона фуд-корта, но это не специализированные рабочие места)</li>
+          <li>9/10 (достаточно света и пространства)</li>
+          <li>10/10 (есть туалеты, гардероб, множество вариантов еды и напитков)</li>
+          <li>7/10 (можно поработать, но происходящее вокруг легко отвлекает от занятий)</li>
+          <li>10/10 (персонал кафе вежливый, хотя отдельного персонала у общей зоны нет)</li>
+        </ol>
+      `
+            },
+            {
+              author: "Андрей",
+              role: "Рациональная голова проекта",
+              text: `
+        <ol>
+          <li>10/10 (около 8 минут пешком)</li>
+          <li>10/10 (работает круглосуточно)</li>
+          <li>9/10 (в целом можно найти достаточно тихие места и комфортно работать)</li>
+          <li>8/10 (есть бесплатный Wi-Fi и розетки, но их мало)</li>
+          <li>9/10 (вполне комфортно, хотя могло бы быть лучше)</li>
+          <li>10/10 (много места, освещения достаточно)</li>
+          <li>10/10</li>
+          <li>8/10</li>
+          <li>10/10 (отдельного персонала у фуд-корта нет, но сотрудники кафе вполне вежливые)</li>
+        </ol>
+      `
+            },
+            {
+              author: "Дарья",
+              role: "Для вайба команды",
+              text: `
+        <ol>
+          <li>10/10 (около 9 минут пешком)</li>
+          <li>9/10 (ежедневно с 10:00 до 22:00, вход свободный)</li>
+          <li>5/10 (фуд-корт часто занят подростками, в выходные бывает сложно найти свободное место)</li>
+          <li>7/10</li>
+          <li>7/10 (есть общая зона фуд-корта, но это не специализированные рабочие места)</li>
+          <li>8/10</li>
+          <li>10/10</li>
+          <li>7/10 (подходит для непродолжительного пребывания, но не всегда для спокойной работы)</li>
+          <li>10/10</li>
+        </ol>
+      `
+            },
+            {
+              author: "Самира",
+              role: "Куратор маршрутов и текстов",
+              text: `
+        <ol>
+          <li>10/10 (близко к Костина и Большой Покровской)</li>
+          <li>10/10 (работает круглосуточно)</li>
+          <li>6/10 (поскольку это торговый центр, по выходным и вечерам бывает очень многолюдно и шумно)</li>
+          <li>8/10 (есть бесплатный Wi-Fi, но розеток мало)</li>
+          <li>9/10 (в целом удобно)</li>
+          <li>10/10 (хорошее освещение, просторно)</li>
+          <li>10/10 (есть туалеты, гардероб, еда и напитки)</li>
+          <li>7/10 (в целом можно поработать, но легко отвлекаешься на происходящее вокруг)</li>
+          <li>10/10 (отдельного персонала у фуд-корта нет, но сотрудники кафе вежливые)</li>
+        </ol>
+      `
+            }
+          ]
+        },
+        {
+          id: "mediateka-pantsir-i-konspekt",
+          name: "BROD",
+          category: "Городская медиатека",
+          address: "ул. 50-летия Победы, 8, корп. 1",
+          coords: [56.333864, 43.882612],
+          rating: 9.44,
+          reviews: [
+            {
+              author: "Софья",
+              role: "Инженер розеток и Wi-Fi",
+              text: `
+        <ol>
+          <li>10/10 (около 7 минут пешком)</li>
+          <li>9/10 (работает ежедневно; вход свободный, но предполагается покупка напитка или еды, цены в целом приемлемые)</li>
+          <li>10/10 (обычно уютно и тихо, можно спокойно сосредоточиться)</li>
+          <li>10/10 (есть Wi-Fi и розетки)</li>
+          <li>8/10 (в целом удобно, хотя хотелось бы больше отдельных столов для одного человека)</li>
+          <li>9/10 (просторно, светло, освещения достаточно)</li>
+          <li>10/10 (есть туалет, гардероб, еда и напитки)</li>
+          <li>10/10 (красивый и эстетичный интерьер, спокойная атмосфера)</li>
+          <li>9/10 (персонал вежливый и доброжелательный)</li>
+        </ol>
+      `
+            },
+            {
+              author: "Андрей",
+              role: "Рациональная голова проекта",
+              text: `
+        <ol>
+          <li>10/10 (около 7 минут пешком)</li>
+          <li>7/10 (по предположению автора, работает с 07:30 до 21:00; эспрессо стоит около 190 рублей)</li>
+          <li>10/10</li>
+          <li>10/10</li>
+          <li>10/10</li>
+          <li>10/10 (просторно, немноголюдно и светло)</li>
+          <li>10/10</li>
+          <li>10/10</li>
+          <li>9/10</li>
+        </ol>
+      `
+            },
+            {
+              author: "Самира",
+              role: "Куратор маршрутов и текстов",
+              text: `
+        <ol>
+          <li>10/10 (около 7 минут пешком)</li>
+          <li>10/10 (работает ежедневно с утра до вечера; цены на кофе приемлемые, но для студентов могут быть высоковаты)</li>
+          <li>9/10 (это всё-таки заведение общепита, но в определённое время можно найти тихое место)</li>
+          <li>10/10 (есть Wi-Fi и розетки)</li>
+          <li>8/10 (хотелось бы больше отдельных столов)</li>
+          <li>10/10 (много места, освещения достаточно)</li>
+          <li>10/10</li>
+          <li>10/10 (красиво и эстетично)</li>
+          <li>9/10</li>
+        </ol>
+      `
+            },
+            {
+              author: "Дарья",
+              role: "Для вайба команды",
+              text: `
+        <ol>
+          <li>10/10 (около 7 минут пешком)</li>
+          <li>9/10 (по будням с 07:30 до 21:00, в выходные с 09:00 до 21:00; вход свободный, но предполагается покупка напитка или еды, цены примерно приемлемые)</li>
+          <li>10/10 (уютно и тихо)</li>
+          <li>10/10 (есть Wi-Fi и розетки)</li>
+          <li>7/10</li>
+          <li>8/10</li>
+          <li>9/10</li>
+          <li>10/10 (красиво, спокойно и тихо)</li>
+          <li>10/10</li>
+        </ol>
+      `
+            }
+          ]
+        },
+        {
+          id: "mediateka-pantsir-i-konspekt",
+          name: "ДЖЕМ БИСТРО",
+          category: "Городская медиатека",
+          address: "ул. 50-летия Победы, 18",
+          coords: [56.331039, 43.883510],
+          rating: 8.28,
+          reviews: [
+            {
+              author: "Софья",
+              role: "Инженер розеток и Wi-Fi",
+              text: `
+        <ol>
+          <li>9/10 (около 10 минут пешком)</li>
+          <li>5/10 (работает только по будням с 12:00 до 15:00; зато можно недорого и полноценно пообедать)</li>
+          <li>9/10 (обычно нешумно, хотя уровень шума зависит от количества посетителей)</li>
+          <li>5/10 (есть Wi-Fi, но нет розеток)</li>
+          <li>8/10 (большие столы, достаточно удобно, хотя стулья довольно жёсткие)</li>
+          <li>10/10 (светло и просторно)</li>
+          <li>9/10 (есть туалет, места для еды и напитков; можно полноценно пообедать)</li>
+          <li>10/10 (очень красивый и эстетичный интерьер)</li>
+          <li>10/10 (персонал вежливый и доброжелательный)</li>
+        </ol>
+      `
+            },
+            {
+              author: "Андрей",
+              role: "Рациональная голова проекта",
+              text: `
+        <ol>
+          <li>9/10 (около 10 минут пешком)</li>
+          <li>6/10 (работает по будням с 12:00 до 15:00, в выходные не работает; самый дешёвый гарнир стоит 60 рублей)</li>
+          <li>10/10 (как правило, нешумно)</li>
+          <li>5/10 (есть Wi-Fi, но нет розеток)</li>
+          <li>9/10 (в целом удобно, но стулья немного твёрдые)</li>
+          <li>10/10</li>
+          <li>10/10</li>
+          <li>10/10 (очень классный интерьер здания)</li>
+          <li>10/10</li>
+        </ol>
+      `
+            },
+            {
+              author: "Самира",
+              role: "Куратор маршрутов и текстов",
+              text: `
+        <ol>
+          <li>9/10 (около 10 минут пешком)</li>
+          <li>4/10 (работает по будням всего 3 часа в день, в выходные закрыто; зато можно вкусно и недорого поесть)</li>
+          <li>9/10 (обычно нешумно, но уровень шума зависит от количества посетителей)</li>
+          <li>5/10 (есть Wi-Fi, но нет розеток)</li>
+          <li>9/10 (большие столы, но стулья жёсткие)</li>
+          <li>10/10 (светло и просторно)</li>
+          <li>10/10</li>
+          <li>10/10 (очень красиво, эстетично и вкусно)</li>
+          <li>10/10</li>
+        </ol>
+      `
+            },
+            {
+              author: "Дарья",
+              role: "Для вайба команды",
+              text: `
+        <ol>
+          <li>10/10 (около 10 минут пешком)</li>
+          <li>4/10 (по будням с 12:00 до 15:00, в субботу и воскресенье закрыто)</li>
+          <li>7/10</li>
+          <li>5/10 (есть Wi-Fi, но нет розеток)</li>
+          <li>7/10</li>
+          <li>9/10 (светло и просторно)</li>
+          <li>8/10 (есть необходимые удобства, можно экономно и полноценно пообедать)</li>
+          <li>9/10</li>
+          <li>9/10</li>
+        </ol>
+      `
+            }
+          ]
+        },
+        {
+          id: "mediateka-pantsir-i-konspekt",
+          name: "Coffee Like",
+          category: "Городская медиатека",
+          address: "ул. Коминтерна, 11",
+          coords: [56.340001, 43.884346],
+          rating: 5.64,
+          reviews: [
+            {
+              author: "Софья",
+              role: "Инженер розеток и Wi-Fi",
+              text: `
+        <ol>
+          <li>10/10 (около 8 минут пешком)</li>
+          <li>10/10 (работает с 08:00 до 21:00 по будням и с 09:00 до 21:00 в выходные; самый доступный напиток — чай примерно за 140 рублей)</li>
+          <li>5/10 (шумно из-за открытого расположения внутри торгового центра и большого количества проходящих мимо людей)</li>
+          <li>4/10 (бесплатный Wi-Fi есть в здании, но розеток в зоне посадки нет)</li>
+          <li>3/10 (столики очень маленькие, для полноценной работы с ноутбуком почти не подходят)</li>
+          <li>5/10 (освещение нормальное, но свободного пространства очень мало)</li>
+          <li>3/10 (инфраструктура для длительного пребывания практически отсутствует)</li>
+          <li>1/10 (рабочая атмосфера практически отсутствует, пространство больше подходит для короткой остановки)</li>
+          <li>10/10 (персонал вежливый)</li>
+        </ol>
+      `
+            },
+            {
+              author: "Андрей",
+              role: "Рациональная голова проекта",
+              text: `
+        <ol>
+          <li>10/10 (около 8 минут пешком)</li>
+          <li>10/10 (по будням с 08:00 до 21:00, в выходные с 09:00 до 21:00; самый дешёвый продукт — чай за 140 рублей)</li>
+          <li>6/10 (открытое пространство, вокруг ходят люди, довольно шумно)</li>
+          <li>5/10 (бесплатный Wi-Fi есть в здании, но розеток нет)</li>
+          <li>3/10 (один небольшой стол, для полноценной работы не подходит)</li>
+          <li>4/10 (места мало)</li>
+          <li>2/10</li>
+          <li>0/10</li>
+          <li>10/10</li>
+        </ol>
+      `
+            },
+            {
+              author: "Самира",
+              role: "Куратор маршрутов и текстов",
+              text: `
+        <ol>
+          <li>10/10 (около 8 минут пешком)</li>
+          <li>10/10 (работает ежедневно с утра до вечера, цены в целом приемлемые)</li>
+          <li>4/10 (многолюдно и шумно; работать можно, только если использовать наушники)</li>
+          <li>5/10 (Wi-Fi есть, но розеток нет)</li>
+          <li>2/10 (маленький круглый стол, на котором даже ноутбук не помещается)</li>
+          <li>5/10 (мало места)</li>
+          <li>3/10</li>
+          <li>1/10 (рабочая атмосфера отсутствует)</li>
+          <li>10/10</li>
+        </ol>
+      `
+            },
+            {
+              author: "Дарья",
+              role: "Для вайба команды",
+              text: `
+        <ol>
+          <li>10/10 (около 8 минут пешком)</li>
+          <li>10/10 (по будням с 08:00 до 21:00, в выходные с 09:00 до 21:00)</li>
+          <li>5/10 (очень шумно, поскольку кофейня находится посреди торгового центра и мимо проходит много людей)</li>
+          <li>3/10</li>
+          <li>4/10 (очень маленькие столики)</li>
+          <li>5/10 (освещение нормальное, но места мало; удобнее пользоваться телефоном, а не ноутбуком)</li>
+          <li>4/10</li>
+          <li>1/10</li>
+          <li>10/10</li>
+        </ol>
+      `
+            }
+          ]
+        }
+      ]
+    };
+
+    let currentView = 'home';
+    let currentLocationId = PROJECT_DATA.locations[0].id;
+    let leafletMap = null;
+    const markersMap = {};
+
+    const MASCOT_PHRASES = [
+      '«Спину выпрями! И погнали учиться!»',
+      '«Зарядка на 100%, розетка найдена — можно писать конспект!»',
+      '«Короткий перерыв помогает не превратиться в варёную креветку!»',
+      '«Четыре честных отзыва на каждое место — выбирай под свой темп!»'
+    ];
+    let mascotPhraseIndex = 0;
+
+    /* =========================================================
+       Вот я хз как это назвать
+       ========================================================= */
+    document.addEventListener('DOMContentLoaded', () => {
+      renderHomeCriteria();
+      renderReviewCriteria();
+      renderReviewView(currentLocationId);
+      initScrollAnimations();
+      syncFromUrlHash();
+    });
+
+    window.addEventListener('hashchange', syncFromUrlHash);
+
+    function syncFromUrlHash() {
+      const hash = window.location.hash || '';
+      if (hash === '#map') {
+        navigateTo('map', null, false);
+      } else if (hash.startsWith('#review=')) {
+        const id = decodeURIComponent(hash.replace('#review=', ''));
+        navigateTo('review', id, false);
+      } else {
+        navigateTo('home', null, false);
+      }
+    }
+
+    /* =========================================================
+       Навигация, опять
+       ========================================================= */
+    function navigateTo(viewName, locationId = null, updateHash = true) {
+      currentView = viewName;
+
+      document.getElementById('view-home').hidden = viewName !== 'home';
+      document.getElementById('view-map').hidden = viewName !== 'map';
+      document.getElementById('view-review').hidden = viewName !== 'review';
+
+      document.getElementById('nav-home').classList.toggle('active', viewName === 'home');
+      document.getElementById('nav-map').classList.toggle('active', viewName === 'map');
+      document.getElementById('nav-review').classList.toggle('active', viewName === 'review');
+
+      if (viewName === 'map') {
+        if (updateHash) window.location.hash = 'map';
+        initOrRefreshMap();
+      } else if (viewName === 'review') {
+        const targetId = locationId || currentLocationId;
+        currentLocationId = targetId;
+        if (updateHash) window.location.hash = 'review=' + encodeURIComponent(targetId);
+        renderReviewView(targetId);
+      } else {
+        if (updateHash) window.location.hash = '';
+        triggerVisibleScrollReveals();
+      }
+
+      window.scrollTo({top: 0, behavior: 'smooth'});
+    }
+
+    /* =========================================================
+       Опять криветка с картой 2.0
+       ========================================================= */
+    function cycleMascotPhrase() {
+      mascotPhraseIndex = (mascotPhraseIndex + 1) % MASCOT_PHRASES.length;
+      const speechEl = document.getElementById('shrimp-speech');
+      if (speechEl) {
+        speechEl.textContent = MASCOT_PHRASES[mascotPhraseIndex];
+      }
+    }
+
+    function initScrollAnimations() {
+      const shrimpEl = document.getElementById('scroll-shrimp');
+      window.addEventListener('scroll', () => {
+        if (shrimpEl) {
+          shrimpEl.classList.toggle('peek', window.scrollY > 300);
+        }
+        triggerVisibleScrollReveals();
+      }, {passive: true});
+
+      triggerVisibleScrollReveals();
+    }
+
+    function triggerVisibleScrollReveals() {
+      const items = document.querySelectorAll('.reveal-on-scroll');
+      const triggerLine = window.innerHeight * 0.92;
+      items.forEach((el) => {
+        const rect = el.getBoundingClientRect();
+        if (rect.top < triggerLine) {
+          el.classList.add('is-visible');
+        }
+      });
+    }
+
+    /* =========================================================
+       Критерии оценки(на всех панелях и страницвх)
+       ========================================================= */
+    function buildExpandableCriteriaHtml(prefix, useScrollReveal) {
+      return PROJECT_DATA.criteria.map((c, index) => {
+        const panelId = `${prefix}-criterion-panel-${escapeAttr(c.id || index)}`;
+        const revealClass = useScrollReveal ? ' reveal-on-scroll' : '';
+        return `
+          <article class="criterion-card${revealClass}">
+            <button
+              type="button"
+              class="criterion-toggle"
+              aria-expanded="false"
+              aria-controls="${panelId}"
+              onclick="toggleCriterion(this)"
+            >
+              <span>${escapeHtml(c.title)}</span>
+              <span class="criterion-arrow" aria-hidden="true">▾</span>
+            </button>
+            <div id="${panelId}" class="criterion-panel">
+              <div class="criterion-panel-inner">
+                <p>${escapeHtml(c.description)}</p>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    function toggleCriterion(buttonEl) {
+      if (!buttonEl) return;
+      const isExpanded = buttonEl.getAttribute('aria-expanded') === 'true';
+      const nextExpanded = !isExpanded;
+      buttonEl.setAttribute('aria-expanded', String(nextExpanded));
+
+      const panelId = buttonEl.getAttribute('aria-controls');
+      const panelEl = panelId ? document.getElementById(panelId) : null;
+      if (panelEl) {
+        panelEl.classList.toggle('is-open', nextExpanded);
+      }
+    }
+
+    function renderHomeCriteria() {
+      const container = document.getElementById('home-criteria-list');
+      if (!container) return;
+      container.innerHTML = buildExpandableCriteriaHtml('home', true);
+      triggerVisibleScrollReveals();
+    }
+
+    function renderReviewCriteria() {
+      const container = document.getElementById('rev-criteria-container');
+      if (!container) return;
+      container.innerHTML = buildExpandableCriteriaHtml('rev', false);
+    }
+
+    /* =========================================================
+       Интерактивная карта
+       ========================================================= */
+    function initOrRefreshMap() {
+      const listContainer = document.getElementById('map-locations-list');
+      if (listContainer && !listContainer.dataset.rendered) {
+        listContainer.innerHTML = PROJECT_DATA.locations.map((loc) => `
+          <div class="location-item" onclick="focusLocationOnMap('${escapeAttr(loc.id)}')">
+            <div class="location-item-top">
+              <h3>${escapeHtml(loc.name)}</h3>
+              <span class="rating-pill">${typeof loc.rating === 'number' ? loc.rating.toFixed(1) + ' ★' : escapeHtml(loc.rating)}</span>
+            </div>
+            <p>${escapeHtml(loc.address)}</p>
+            <button type="button" class="location-item-link" onclick="event.stopPropagation(); navigateTo('review', '${escapeAttr(loc.id)}')">
+              Читать рецензию →
+            </button>
+          </div>
+        `).join('');
+        listContainer.dataset.rendered = 'true';
+      }
+
+      if (typeof L === 'undefined') {
+        const mapEl = document.getElementById('study-map');
+        if (mapEl) {
+          mapEl.innerHTML = '<div style="padding:24px;">Не удалось загрузить библиотеку Leaflet. Проверьте подключение к интернету.</div>';
+        }
+        return;
+      }
+
+      if (!leafletMap) {
+        leafletMap = L.map('study-map', {
+          zoomControl: true,
+          scrollWheelZoom: true
+        }).setView(PROJECT_DATA.mapCenter, PROJECT_DATA.mapZoom);
+
+        L.tileLayer('https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}.png?key=cb1_5eeo_1_8ab2768734ad91afb3ccc43e', {
+          maxZoom: 20,
+          attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors &copy; <a href="https://carto.com/attributions">CARTO</a>'
+        }).addTo(leafletMap);
+
+        const shrimpMarkerIcon = L.icon({
+          iconUrl: './images/map-item.png',
+
+          iconSize: [36, 36],       // Размер картинки
+          iconAnchor: [18, 18],     // Точка привязки к маркеру
+          popupAnchor: [0, -18]     // Положение всплывающего окна
+        });
+
+        PROJECT_DATA.locations.forEach((loc) => {
+          const marker = L.marker(loc.coords, {icon: shrimpMarkerIcon}).addTo(leafletMap);
+
+          const popupHtml = `
+  <div class="map-popup">
+    <h3>${escapeHtml(loc.name)}</h3>
+    <p class="map-popup-address">${escapeHtml(loc.address)}</p>
+    <div class="map-popup-rating">
+      Рейтинг: ${typeof loc.rating === 'number' ? loc.rating.toFixed(1) + ' / 10.0' : escapeHtml(loc.rating)}
+    </div>
+    <button type="button" class="btn-popup" onclick="navigateTo('review', '${escapeAttr(loc.id)}')">
+      Читать рецензию
+    </button>
+  </div>
+`;
+
+          marker.bindPopup(popupHtml);
+          markersMap[loc.id] = marker;
+        });
+      }
+
+      setTimeout(() => {
+        if (leafletMap) {
+          leafletMap.invalidateSize();
+        }
+      }, 80);
+    }
+
+    function focusLocationOnMap(locationId) {
+      const loc = PROJECT_DATA.locations.find((item) => item.id === locationId);
+      if (!loc || !leafletMap) return;
+      leafletMap.flyTo(loc.coords, 14, {duration: 0.7});
+      const marker = markersMap[locationId];
+      if (marker) {
+        marker.openPopup();
+      }
+    }
+
+    /* =========================================================
+       Динамическая страница рецензий
+       ========================================================= */
+    function renderReviewView(locationId) {
+      const loc = PROJECT_DATA.locations.find((item) => item.id === locationId) || PROJECT_DATA.locations[0];
+      currentLocationId = loc.id;
+
+      document.getElementById('rev-category').textContent = loc.category;
+      document.getElementById('rev-name').textContent = loc.name;
+      document.getElementById('rev-address').textContent = loc.address;
+      document.getElementById('rev-rating').textContent = typeof loc.rating === 'number' ? loc.rating.toFixed(1) : loc.rating;
+
+      const container = document.getElementById('rev-cards-container');
+      container.innerHTML = loc.reviews.map((rev) => {
+        const initials = rev.author
+          .split(' ')
+          .map((part) => part[0] || '')
+          .join('')
+          .slice(0, 2)
+          .toUpperCase();
+
+        return `
+    <article class="participant-review-card">
+      <div class="review-author-header">
+        <div class="author-badge">${escapeHtml(initials)}</div>
+        <div>
+          <p class="author-name">${escapeHtml(rev.author)}</p>
+          <p class="author-role">${escapeHtml(rev.role || 'Участник команды')}</p>
+        </div>
+      </div>
+      <div class="review-body">${rev.text}</div>
+    </article>
+  `;
+      }).join('');
+    }
+
+    /* =========================================================
+       Гспд дай мне сил
+       ========================================================= */
+    function escapeHtml(value) {
+      const div = document.createElement('div');
+      div.textContent = String(value ?? '');
+      return div.innerHTML;
+    }
+
+    function escapeAttr(value) {
+      return String(value ?? '').replace(/'/g, '&#39;').replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+
+</html>
